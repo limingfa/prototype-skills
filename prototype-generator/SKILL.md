@@ -1,81 +1,96 @@
 ---
 name: prototype-generator
-description: Generates complete KFK-style admin prototypes from requirements. Use when the user wants to create a prototype, generate prototype from requirements, add prototype pages, or says "根据需求生成原型" / "自动生成一套原型" / "创建原型菜单".
+description: Generates admin/list prototypes from requirements. Supports KFK-style (kfk-mock-ui), standalone HTML, or project-specific frameworks. Use when user wants to create a prototype, generate prototype from requirements, add list pages, or says "根据需求生成原型" / "自动生成一套原型" / "创建原型".
 ---
 
-# 原型自动生成
+# 通用原型自动生成
 
-根据用户输入的需求，自动生成基于科菲康原型（kfk-mock-ui）的完整后台原型，包括菜单、列表页、假数据和可选 SQL。
+根据用户输入的需求，自动生成后台列表原型。支持多种输出模式，适配不同项目结构。
 
 ## 触发条件
 
 - 用户要求「根据需求生成原型」「自动生成一套原型」「创建原型」
 - 用户描述业务场景并希望得到可运行的原型页面
-- 用户要求新增原型项目或新增原型页面
+- 用户要求新增列表页或管理页面
 
-## 生成流程
+## 第一步：检测项目上下文
 
-### 第一步：解析需求
+生成前先扫描项目，确定输出模式：
+
+| 检测到 | 输出模式 | 说明 |
+|--------|----------|------|
+| `kfk-mock-ui.js` 或 `KFK.mountListPage` | **KFK 模式** | 生成 menu.js、view_*.html，在现有 kfk-mock-ui 中加假数据分支 |
+| `科菲康原型`、`kfk-admin.css` | **KFK 子项目** | 同上，资源路径为 `../科菲康原型/` |
+| 无上述依赖 | **独立模式** | 生成自包含的 HTML（内联样式+脚本），无外部依赖 |
+
+若用户明确指定（如「用 KFK」「独立页面」「纯 HTML」），优先按指定执行。
+
+## 第二步：解析需求
 
 从用户描述中提取或推断：
 
 | 项 | 说明 | 缺失时默认 |
 |----|------|-----------|
-| 项目名称/品牌 | 如「发票智能标识数字化」 | 询问或取首句关键词 |
-| 目标目录 | 新建子目录或现有目录 | 项目同名子目录 |
-| 菜单分组 | group 数组 | 按业务语义推断，如「核心业务」「基础数据」 |
-| 页面列表 | 每页：标题、表格字段、查询条件 | 从需求逐条对应 |
+| 项目/模块名称 | 品牌或模块名 | 询问或取首句关键词 |
+| 目标目录 | 输出位置 | 项目根或同名子目录 |
+| 菜单分组 | 按业务域分组 | 如「核心业务」「基础数据」「系统配置」 |
+| 页面列表 | 每页：标题、表格列、查询条件、行操作 | 从需求逐条对应 |
 
 **字段推断规则：**
-- 名称/标题类 → `mode: 'like'`
-- 是/否、状态类 → `type: 'select'`, `options: [{value:'',label:'全部'},{value:'是',label:'是'},{value:'否',label:'否'}]`
-- 公司/主体等枚举 → `type: 'select'`，options 从需求或示例数据抽取
+- 名称/标题/编码类 → 模糊查询 `mode: 'like'`
+- 是/否、状态、枚举 → 下拉 `type: 'select'`，`options: [{value:'',label:'全部'},...]`
 - 年月/日期 → `type: 'month'` 或 placeholder `如 2025-10`
+- 枚举选项从需求或示例中抽取
 
-### 第二步：确定项目结构
+## 第三步：生成文件（按模式）
 
-- **新建子项目**（如发票智能标识数字化）：需 `index.html`、`js/menu.js`、`view_*.html`，引用 `../科菲康原型/` 的 css、js；假数据写入**科菲康原型**的 `kfk-mock-ui.js`。
-- **在科菲康原型内新增**：仅需在现有 `menu.js`、`kfk-mock-ui.js` 中增加项，并新建 `view_*.html`。
+### KFK 模式（存在 kfk-mock-ui）
 
-### 第三步：生成文件
+1. **menu.js**：`{ group, items: [{ id, title, href }] }`，id 用 kebab-case
+2. **view_xxx.html**：引用 css/js，调用 `KFK.mountListPage(app, config)`
+3. **kfk-mock-ui.js**：新增 `generateXxxRow`，在 `generateRows` 中加分支
+4. **sql/*.sql**（可选）：与业务字段对应的建表语句
 
-对每个页面执行：
+**资源路径约定**：若项目中有 `科菲康原型` 目录，用 `../科菲康原型/css/`、`../科菲康原型/js/`；否则用项目内 `./css/`、`./js/`。
 
-1. **menu.js**：在对应 group 下增加 `{ id, title, href }`，id 用 kebab-case（如 `invoice-pool`）。
-2. **view_xxx.html**：
-   - 引用 `../科菲康原型/css/kfk-admin.css`、`../科菲康原型/js/kfk-mock-ui.js`
-   - `KFK.mountListPage(app, { pageId, title, queryFields, columns, hideAddButton?, rowActions?, onRowAction?, ... })`
-3. **kfk-mock-ui.js**：
-   - 新增 `generateXxxRow(rand, i)`，返回对象 key 与 columns 一致
-   - 在 `generateRows` 中增加 `else if (pageId === 'xxx') rows.push(generateXxxRow(rand, i));`
-4. **sql/scm_xxx.sql**（可选）：与业务字段对应的建表语句。
+### 独立模式（无框架依赖）
 
-### 第四步：校验清单
+生成单页 HTML，包含：
+- 查询表单（根据 queryFields）
+- 数据表格（根据 columns）
+- 简单分页
+- 行操作按钮（查看/编辑/删除等）
+- 内联样式与脚本，可直接用浏览器打开
 
-- [ ] 每个 menu item 的 id 与对应 view 的 pageId 一致
-- [ ] title 与 menu、mountListPage 一致
-- [ ] columns 的 key 与 generateXxxRow 返回对象 key 一致
-- [ ] 需要下拉的 queryFields 使用 `type: 'select'` 和 `options`
-- [ ] 子项目若有 index.html，brand、crumb 使用项目名称
+结构：query-form + data-table + pager，内联 CSS 与脚本。详见 [references/standalone-template.md](references/standalone-template.md)。
 
-## 配置模板
+### 多页独立模式
 
-### queryFields 常用模式
+当有多个列表页且用户需要菜单导航时，可生成：
+- `index.html`：左侧菜单 + iframe 展示
+- `view_xxx.html`：各列表页（独立 HTML）
+- `menu.js` 或内联菜单数据
+
+## 第四步：校验清单
+
+- [ ] menu item 的 id 与 pageId / 页面标识一致
+- [ ] columns 的 key 与假数据对象 key 一致
+- [ ] 下拉类 queryFields 使用 `type: 'select'` 和 `options`
+- [ ] 独立模式下样式、脚本可正常运行
+
+## 配置模板（KFK 模式）
+
+### queryFields
 
 ```javascript
-// 文本框模糊
 { key: 'name', label: '名称', placeholder: '请输入', mode: 'like' }
-
-// 下拉精确
 { key: 'status', label: '状态', type: 'select', mode: 'eq', options: [
   { value: '', label: '全部' }, { value: '是', label: '是' }, { value: '否', label: '否' }
 ]}
-
-// 年月
 { key: 'summaryMonth', label: '月份', type: 'month', mode: 'eq' }
 ```
 
-### columns 常用模式
+### columns
 
 ```javascript
 { key: 'serialNo', title: '序号' }
@@ -85,36 +100,31 @@ description: Generates complete KFK-style admin prototypes from requirements. Us
 { key: 'createTime', title: '创建时间', mono: true }
 ```
 
-### rowActions + onRowAction（可选）
+### rowActions + onRowAction
 
 ```javascript
 rowActions: [
   { act: 'view', label: '查看' },
   { act: 'edit', label: '编辑' },
-  { act: 'custom', label: '自定义' },
   { act: 'delete', label: '删除', danger: true }
-],
-onRowAction: function (row, act, helpers) {
-  if (act === 'custom') {
-    if (confirm('确认操作？')) {
-      row.xxx = '新值';
-      helpers.toast('操作成功', 'success');
-      helpers.refresh();
-    }
-  }
-}
+]
 ```
 
-## 需求示例到产出对照
+## 需求示例
 
-| 用户输入示例 | 产出 |
-|-------------|------|
-| 「做一个供应商管理，有名称、主体、备注」 | 1 个 group「基础数据」，1 页「供应商列表」，3 列 + remark/createTime |
-| 「发票池要能按销方、购方、是否推送查询」 | queryFields 中 销方/购方/是否推送；销方购方用 select（或根据已有选项复用） |
-| 「OA 审批发票要有报废、重置推送按钮」 | rowActions 增加 scrap、resetPush，onRowAction 中实现 |
+| 用户输入 | 产出 |
+|----------|------|
+| 「做一个供应商管理，名称、主体、备注」 | 1 页供应商列表，3 列 + remark/createTime |
+| 「发票池按销方、购方、是否推送查询」 | queryFields：销方/购方/是否推送（下拉） |
+| 「列表要有报废、重置按钮」 | rowActions 增加自定义操作，onRowAction 实现逻辑 |
+| 「独立原型，不要依赖」 | 单 HTML 文件，内联样式和脚本 |
 
-## 引用规则
+## 可选引用
 
-生成时如项目中有以下规则可一并遵循：
+项目中若有以下规则，可一并遵循：
 - `.cursor/rules/prototype-menu.mdc`：菜单与列表页结构
-- 科菲康原型 `.cursor/rules/kfk-prototype.mdc`：列表页 config、样式、CRUD 约定
+- `.cursor/rules/kfk-prototype.mdc`：KFK 列表页 config、CRUD 约定（KFK 模式时）
+
+## 参考
+
+- 独立模式详细模板：[references/standalone-template.md](references/standalone-template.md)
