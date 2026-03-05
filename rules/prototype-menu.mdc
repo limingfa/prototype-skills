@@ -1,0 +1,83 @@
+---
+description: 原型菜单生成流程：menu.js 分组结构 + 列表页挂载约定
+globs: "**/menu.js,**/view_*.html,**/index.html,**/kfk-mock-ui.js"
+alwaysApply: false
+---
+
+# 原型菜单生成流程
+
+基于科菲康原型（kfk-mock-ui）的菜单与列表页生成约定，适用于发票智能标识数字化、科菲康原型等项目。
+
+## 一、菜单结构（menu.js）
+
+`window.KFK_MENU` 为数组，每项为分组对象：
+
+```javascript
+window.KFK_MENU = [
+  {
+    group: '分组名',  // 如：发票与付款、报销与审批、基础数据
+    items: [
+      { id: 'page-id', title: '页面标题', href: 'view_xxx.html' },
+      // id 与 mountListPage 的 pageId 一致
+    ]
+  }
+];
+```
+
+**约定：**
+
+- `id`：唯一，与列表页 `pageId` 对应
+- `title`：与 `mountListPage` 的 `title` 一致
+- `href`：指向根目录下的 `view_*.html`
+
+**分组原则：** 按业务域划分，如「发票与付款」「报销与审批」「基础数据」等。
+
+## 二、列表页与假数据流程
+
+新增一个菜单项需同步完成以下 3 步：
+
+### 1. 在 menu.js 对应 group 下增加 item
+
+```javascript
+{ id: 'invoice-pool', title: '发票池表', href: 'view_invoice_pool.html' }
+```
+
+### 2. 新建 view_xxx.html
+
+- 引用：`../科菲康原型/css/kfk-admin.css`、`../科菲康原型/js/kfk-mock-ui.js`
+- 调用：`KFK.mountListPage(app, config)`
+- 必填 config：`pageId`（与 menu id 一致）、`title`、`columns`、`queryFields`（可选）
+
+```javascript
+window.KFK.mountListPage(document.getElementById('app'), {
+  pageId: 'invoice-pool',
+  title: '发票池表',
+  queryFields: [/* ... */],
+  columns: [/* ... */]
+});
+```
+
+### 3. 在 kfk-mock-ui.js 中增加假数据分支
+
+- 新增 `generateXxxRow(rand, i)` 函数，返回与 `columns` 的 `key` 对应的对象
+- 在 `generateRows(pageId, count)` 中增加：
+
+```javascript
+else if (pageId === 'invoice-pool') rows.push(generateInvoicePoolRow(rand, i));
+```
+
+## 三、可选扩展
+
+| 需求 | 操作 |
+|------|------|
+| 下拉框查询 | `queryFields` 中用 `type: 'select'`，`options: [{ value, label }, ...]` |
+| 仅导入导出无新增 | `hideAddButton: true` |
+| 行操作按钮 | `rowActions: [{ act, label, danger? }, ...]`，`onRowAction(row, act, helpers)` |
+| 新增唯一校验 | `addUniqueKeys: ['key1','key2']`，`addUniqueMessage: '...'` |
+| 表结构 | 新建 `sql/scm_xxx.sql`，与业务字段对应 |
+
+## 四、跨项目复用（如发票智能标识数字化）
+
+- 子项目引用科菲康原型资源：`../科菲康原型/css/`、`../科菲康原型/js/`
+- 子项目维护自己的 `menu.js`、`index.html`、`view_*.html`
+- 假数据在共享的 `kfk-mock-ui.js` 中按 `pageId` 分支，新增子项目页面时在 `generateRows` 中加对应分支
