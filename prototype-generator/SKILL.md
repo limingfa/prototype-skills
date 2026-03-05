@@ -1,6 +1,6 @@
 ---
 name: prototype-generator
-description: Generates admin/list prototypes from requirements. Supports KFK-style (kfk-mock-ui), standalone HTML, or project-specific frameworks. Use when user wants to create a prototype, generate prototype from requirements, add list pages, or says "根据需求生成原型" / "自动生成一套原型" / "创建原型".
+description: Generates admin/list prototypes from requirements. Supports mountListPage-style frameworks (e.g. kfk-mock-ui), standalone HTML, or project-specific setups. Use when user wants to create a prototype, generate prototype from requirements, add list pages, or says "根据需求生成原型" / "自动生成一套原型" / "创建原型".
 ---
 
 # 通用原型自动生成
@@ -19,11 +19,11 @@ description: Generates admin/list prototypes from requirements. Supports KFK-sty
 
 | 检测到 | 输出模式 | 说明 |
 |--------|----------|------|
-| `kfk-mock-ui.js` 或 `KFK.mountListPage` | **KFK 模式** | 生成 menu.js、view_*.html，在现有 kfk-mock-ui 中加假数据分支 |
-| `科菲康原型`、`kfk-admin.css` | **KFK 子项目** | 同上，资源路径为 `../科菲康原型/` |
+| `kfk-mock-ui.js` 或 `KFK.mountListPage` | **列表框架模式** | 生成 menu.js、view_*.html，在现有 mock-ui 中加假数据分支 |
+| `kfk-admin.css` 或上层 UI 库目录 | **子项目模式** | 同上，资源路径为 `../父目录/` |
 | 无上述依赖 | **独立模式** | 生成自包含的 HTML（内联样式+脚本），无外部依赖 |
 
-若用户明确指定（如「用 KFK」「独立页面」「纯 HTML」），优先按指定执行。
+若用户明确指定（如「用现有框架」「独立页面」「纯 HTML」），优先按指定执行。
 
 ## 第二步：解析需求
 
@@ -44,14 +44,14 @@ description: Generates admin/list prototypes from requirements. Supports KFK-sty
 
 ## 第三步：生成文件（按模式）
 
-### KFK 模式（存在 kfk-mock-ui）
+### 列表框架模式（存在 kfk-mock-ui 或类似 mountListPage 框架）
 
 1. **menu.js**：`{ group, items: [{ id, title, href }] }`，id 用 kebab-case
-2. **view_xxx.html**：引用 css/js，调用 `KFK.mountListPage(app, config)`
-3. **kfk-mock-ui.js**：新增 `generateXxxRow`，在 `generateRows` 中加分支
+2. **view_xxx.html**：引用 css/js，调用 `mountListPage(app, config)`（如 KFK.mountListPage）
+3. **mock-ui.js**：新增 `generateXxxRow`，在 `generateRows` 中加分支
 4. **sql/*.sql**（可选）：与业务字段对应的建表语句
 
-**资源路径约定**：若项目中有 `科菲康原型` 目录，用 `../科菲康原型/css/`、`../科菲康原型/js/`；否则用项目内 `./css/`、`./js/`。
+**资源路径约定**：若项目中有上层 UI 库目录（如父级原型目录），用 `../父目录/css/`、`../父目录/js/`；否则用项目内 `./css/`、`./js/`。
 
 ### 独立模式（无框架依赖）
 
@@ -78,7 +78,7 @@ description: Generates admin/list prototypes from requirements. Supports KFK-sty
 - [ ] 下拉类 queryFields 使用 `type: 'select'` 和 `options`
 - [ ] 独立模式下样式、脚本可正常运行
 
-## 配置模板（KFK 模式）
+## 配置模板（列表框架模式）
 
 ### queryFields
 
@@ -123,7 +123,7 @@ rowActions: [
 
 项目中若有以下规则，可一并遵循：
 - `.cursor/rules/prototype-menu.mdc`：菜单与列表页结构
-- `.cursor/rules/kfk-prototype.mdc`：KFK 列表页 config、CRUD 约定（KFK 模式时）
+- 项目中若有列表页 config、CRUD 约定规则，可一并遵循
 
 ## 参考
 
