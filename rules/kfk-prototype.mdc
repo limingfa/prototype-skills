@@ -1,0 +1,36 @@
+---
+description: 科菲康后台原型：侧边栏布局优化、index 结构约定
+globs: "**/kfk-admin.css,**/index.html"
+alwaysApply: false
+---
+
+# 科菲康后台原型 - 布局与样式
+
+## 9. 侧边栏菜单过多时的布局优化
+
+当 `KFK_MENU` 项较多（如 20+ 项）时，侧边栏易撑开页面。在 `kfk-admin.css` 中采用以下方式：
+
+**侧边栏结构：**
+- `.sider` 使用 `display: flex; flex-direction: column; overflow: hidden; height: 100vh`
+- `.sider .brand` 设 `flex-shrink: 0` 保持品牌区固定
+- `.sider nav`（或 `#menuRoot` 所在容器）设 `flex: 1; min-height: 0; overflow-y: auto`，让菜单在内部滚动
+
+**CSS 示例：**
+```css
+.sider {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sider .brand { flex-shrink: 0; }
+
+.sider nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+```
+
+效果：品牌区固定、菜单超出时在侧边栏内滚动，不撑开主布局。

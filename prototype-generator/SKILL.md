@@ -53,6 +53,8 @@ description: Generates admin/list prototypes from requirements. Supports mountLi
 
 **资源路径约定**：若项目中有上层 UI 库目录（如父级原型目录），用 `../父目录/css/`、`../父目录/js/`；否则用项目内 `./css/`、`./js/`。
 
+**侧边栏菜单过多时**：在 `kfk-admin.css` 中让 `.sider` 使用 `flex` 布局，`nav` 设 `flex:1; min-height:0; overflow-y:auto`，使菜单在侧边栏内滚动而不撑开页面。详见 `rules/kfk-prototype.mdc` 第 9 节。
+
 ### 独立模式（无框架依赖）
 
 生成单页 HTML，包含：

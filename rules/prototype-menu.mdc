@@ -81,3 +81,7 @@ else if (pageId === 'invoice-pool') rows.push(generateInvoicePoolRow(rand, i));
 - 子项目引用科菲康原型资源：`../科菲康原型/css/`、`../科菲康原型/js/`
 - 子项目维护自己的 `menu.js`、`index.html`、`view_*.html`
 - 假数据在共享的 `kfk-mock-ui.js` 中按 `pageId` 分支，新增子项目页面时在 `generateRows` 中加对应分支
+
+## 五、侧边栏菜单过多时的布局
+
+当菜单项较多时，在 `kfk-admin.css` 中让 `.sider` 使用 flex 布局，`nav` 设 `flex:1; min-height:0; overflow-y:auto`，菜单在侧边栏内滚动。详见 `rules/kfk-prototype.mdc`。
